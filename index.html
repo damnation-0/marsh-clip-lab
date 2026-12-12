@@ -493,15 +493,7 @@ details.sb-details summary{cursor:pointer;font-weight:800;font-size:14.5px;color
     <p class="login-sub">Accedi al tuo Creator Studio.</p>
     <div class="login-sb" style="margin-top:22px;border-top:0;padding-top:0">
       <div class="box" id="sbGateBox" style="margin-top:0">
-        <p class="note" id="sbGateCfgState" role="status" style="margin:0"></p>
-        <div>
-          <label for="sbGateUrl" style="display:block;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">URL progetto Supabase</label>
-          <input class="login-input" id="sbGateUrl" type="text" placeholder="[DA COMPLETARE]" autocomplete="off" />
-        </div>
-        <div>
-          <label for="sbGateKey" style="display:block;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">Chiave anon / publishable</label>
-          <input class="login-input" id="sbGateKey" type="password" placeholder="[DA COMPLETARE]" autocomplete="off" />
-        </div>
+        <p class="note" id="sbGateCfgState" role="status" style="margin:0">Supabase è già configurato: inserisci email e password per accedere.</p>
         <div>
           <label for="sbGateEmail" style="display:block;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">Email account</label>
           <input class="login-input" id="sbGateEmail" type="email" placeholder="La tua email" autocomplete="username" />
@@ -512,7 +504,7 @@ details.sb-details summary{cursor:pointer;font-weight:800;font-size:14.5px;color
         </div>
         <button type="button" class="btn btn-primary" id="sbGateLogin">Accedi con Supabase</button>
         <p class="sb-msg" id="sbGateMsg" role="alert"></p>
-        <p class="note">Accesso consentito solo con un'autenticazione Supabase valida: email e password sono controllate dal server (Supabase Auth) e i dati sono protetti dalle policy RLS. In questa versione online non esiste un accesso offline: se Supabase non è configurato o non è raggiungibile, la dashboard resta bloccata su questa schermata. La sessione viene verificata a ogni caricamento: senza una sessione valida, refresh e collegamenti diretti tornano qui.</p>
+        <p class="note">Accesso consentito solo con un'autenticazione Supabase valida: email e password sono controllate dal server (Supabase Auth) e i dati sono protetti dalle policy RLS. In questa versione online non esiste un accesso offline: se Supabase non è raggiungibile, la dashboard resta bloccata su questa schermata. La sessione viene verificata a ogni caricamento: senza una sessione valida, refresh e collegamenti diretti tornano qui.</p>
       </div>
     </div>
   </div>
@@ -825,19 +817,10 @@ details.sb-details summary{cursor:pointer;font-weight:800;font-size:14.5px;color
         <div class="src-lib" id="sourceLibrary"></div>
       </div>
       <div class="panel mt">
-        <div class="panel-head"><h3>Salvataggio online — Supabase</h3><span class="spacer"></span><span class="badge st-idea" id="sbStatusBadge"><span class="dot"></span><span id="sbStatusBadgeText">Non configurato</span></span></div>
-        <p class="activity-note" id="sbStatusText" style="margin-bottom:16px">Salvataggio online <b>non attivo</b>: URL e chiave del progetto non sono ancora stati inseriti. In questa versione online la dashboard è accessibile solo dopo un accesso Supabase valido: senza configurazione o senza sessione attiva l'accesso resta bloccato. Nessun dato viene dichiarato salvato online finché il collegamento non è configurato e l'accesso non è riuscito.</p>
+        <div class="panel-head"><h3>Salvataggio online — Supabase</h3><span class="spacer"></span><span class="badge st-idea" id="sbStatusBadge"><span class="dot"></span><span id="sbStatusBadgeText">Configurato · non connesso</span></span></div>
+        <p class="activity-note" id="sbStatusText" style="margin-bottom:16px">Salvataggio online <b>non attivo</b>: Supabase è già configurato nel codice, ma nessuna sessione è attiva. In questa versione online la dashboard è accessibile solo dopo un accesso Supabase valido. Nessun dato viene dichiarato salvato online finché l'accesso non è riuscito.</p>
         <form id="sbForm" novalidate>
           <div class="sb-grid">
-            <div class="field">
-              <label for="sbUrl">URL del progetto Supabase</label>
-              <input class="input mono" id="sbUrl" type="text" inputmode="url" placeholder="[DA COMPLETARE]" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="sbKey">Chiave anon / publishable</label>
-              <input class="input mono" id="sbKey" type="password" placeholder="[DA COMPLETARE]" autocomplete="off" />
-              <p class="hint">Solo la chiave pubblica (anon/publishable). La service_role key non va <b>mai</b> inserita nel frontend.</p>
-            </div>
             <div class="field">
               <label for="sbEmail">Email account proprietario</label>
               <input class="input" id="sbEmail" type="email" placeholder="La tua email" autocomplete="username" />
@@ -854,8 +837,8 @@ details.sb-details summary{cursor:pointer;font-weight:800;font-size:14.5px;color
             <button type="button" class="btn btn-ghost hidden" id="sbRetryBtn">Riprova salvataggio</button>
             <button type="button" class="btn btn-quiet hidden" id="sbSignOutBtn">Esci da Supabase</button>
           </div>
-          <p class="mini-note" style="margin-top:12px">URL e chiave anon — valori pubblici del progetto, non segreti — vengono ricordati su questo dispositivo solo per ricreare il collegamento e ripristinare la sessione Supabase dopo un refresh; la password non viene mai salvata. La sessione di accesso è mantenuta dalla libreria ufficiale Supabase; “Esci da Supabase” chiude solo la sessione di accesso: URL e chiave ricordati restano salvati su questo dispositivo e non vengono richiesti di nuovo al prossimo accesso. Clip, video e impostazioni non vengono mai salvati nel browser: la loro fonte è il database online; il backup JSON è solo una copia di sicurezza esportabile. Quando il collegamento è attivo, ogni modifica a clip, video sorgenti e associazioni viene salvata automaticamente nel database; in caso di errore compare il pulsante “Riprova salvataggio”. Ogni riga salvata porta il proprio <span class="mono">updated_at</span>: se modifichi la stessa clip da due dispositivi aperti insieme, vale l'ultimo salvataggio di quella riga.</p>
-          <p class="mini-note" id="sbCfgState" role="status" style="margin-top:8px"></p>
+          <p class="mini-note" style="margin-top:12px">Supabase è già configurato nel codice sorgente con Project URL e Publishable Key del progetto: non vanno mai inseriti a mano, né al primo accesso né dopo un logout. La password non viene mai salvata. La sessione di accesso è mantenuta dalla libreria ufficiale Supabase; “Esci da Supabase” chiude solo la sessione di accesso. Clip, video e impostazioni non vengono mai salvati nel browser: la loro fonte è il database online; il backup JSON è solo una copia di sicurezza esportabile. Quando il collegamento è attivo, ogni modifica a clip, video sorgenti e associazioni viene salvata automaticamente nel database; in caso di errore compare il pulsante “Riprova salvataggio”. Ogni riga salvata porta il proprio <span class="mono">updated_at</span>: se modifichi la stessa clip da due dispositivi aperti insieme, vale l'ultimo salvataggio di quella riga.</p>
+          <p class="mini-note" id="sbCfgState" role="status" style="margin-top:8px">Supabase già configurato nel codice: nessun URL o chiave da inserire.</p>
         </form>
       </div>
       <div class="panel mt">
@@ -992,7 +975,7 @@ notify pgrst, 'reload schema';</textarea>
             <li>Vai su <b>supabase.com</b>, crea un account e un nuovo progetto (nome a piacere, es. <code>marsh-clip-lab</code>).</li>
             <li>Apri <b>SQL Editor</b>, incolla lo script del punto 1 e premi <b>Run</b>.</li>
             <li>Apri <b>Authentication → Users → Add user</b>: crea l'unico account proprietario con la tua email e una password. In <b>Authentication → Providers → Email</b> puoi disattivare le registrazioni pubbliche, così nessun altro può creare un account.</li>
-            <li>Apri <b>Project Settings → API</b>: copia <b>Project URL</b> e <b>anon / publishable key</b>. Sono gli unici due valori da incollare qui sopra (o nella schermata di accesso, sezione Supabase). <b>Non</b> usare mai la service_role key nel sito.</li>
+            <li>Project URL e Publishable Key sono <b>già configurati nel codice sorgente</b> del Lab: non vanno incollati da nessuna parte. Nel frontend è presente solo la chiave pubblica (publishable); la service_role key non è mai presente nel sito.</li>
             <li>Premi <b>Collega e accedi</b>: al primo accesso, se il database è vuoto, il Lab carica automaticamente le clip e i video presenti (migrazione iniziale, senza duplicati: le righe usano ID stabili e vengono aggiornate, non ricreate).</li>
           </ol>
         </details>
@@ -2017,15 +2000,17 @@ applyRoute(false);
 <script>
 /* ============================================================
    SUPABASE — salvataggio online, Auth e sincronizzazione.
-   Configurazione: l'URL pubblico del progetto del proprietario
-   è proposto nei campi; URL e chiave anon/publishable inseriti
-   vengono salvati su questo dispositivo (localStorage quando
-   l'ambiente lo consente — vedi il livello di salvataggio qui
-   sotto) e recuperati all'avvio, con i campi precompilati.
-   Mai la password, mai chiavi segrete (service_role). Senza una
-   configurazione valida e una sessione Supabase autenticata la
-   dashboard resta bloccata sulla schermata di accesso: in questa
-   versione online non esiste un accesso offline.
+   Configurazione: Project URL e Publishable Key sono inseriti
+   direttamente nel codice sorgente (costanti SUPABASE_URL e
+   SUPABASE_KEY qui sotto, valori reali forniti dal proprietario)
+   e il client viene inizializzato automaticamente all'apertura:
+   nessun campo chiede mai URL o chiave, in nessuna schermata.
+   Mai la password nel codice, mai chiavi segrete (service_role):
+   nel frontend c'è solo la Publishable Key pubblica, e i dati
+   restano protetti da Supabase Auth e dalle policy RLS. Senza
+   una sessione Supabase autenticata la dashboard resta bloccata
+   sulla schermata di accesso: in questa versione online non
+   esiste un accesso offline.
    ============================================================ */
 (function(){
   var sb = { client:null, user:null, online:false, applying:false, timer:null, lastError:"" };
@@ -2046,129 +2031,32 @@ applyRoute(false);
     var rb = el("sbRetryBtn"); if(rb) rb.classList.toggle("hidden", state!=="error");
     var pb = el("persistBadge"); if(pb) pb.textContent = state==="saved" || state==="saving" ? "Online · Supabase" : "Backup JSON";
   }
-  /* Configurazione pubblica del progetto (URL + chiave anon/publishable):
-     valori non segreti, pensati per il frontend. Vengono ricordati sul
-     dispositivo solo per ricreare il client e ripristinare la sessione
-     Supabase dopo un refresh. Password e dati del Lab non passano mai
-     da qui: la sessione è gestita dalla libreria ufficiale Supabase. */
-  /* URL pubblico del progetto Supabase del Lab (valore non segreto,
-     fornito dal proprietario): viene proposto nei campi solo se su
-     questo dispositivo non è salvata nessuna configurazione. La
-     chiave NON è nel codice e non viene mai inventata: va incollata
-     una volta sola e poi viene ricordata dal salvataggio qui sotto. */
-  var DEFAULT_PROJECT_URL = "https://ikjvdhrimvcqdzblnzdw.supabase.co";
+  /* ============================================================
+     CONFIGURAZIONE SUPABASE — GIÀ INSERITA NEL CODICE SORGENTE
+     Valori reali del progetto del proprietario, forniti da lui:
+     Project URL e Publishable Key (chiave pubblica per il
+     frontend, NON la service_role e NON una Secret Key).
+     Il client viene creato una sola volta da makeClient() con
+     questi valori: all'avvio per il ripristino della sessione e
+     al login. Nessun campo, nessuna schermata e nessun salvataggio
+     nel browser chiede o conserva URL e chiave: non vengono letti
+     da localStorage/sessionStorage e il logout non li tocca,
+     perché non sono dati dell'utente ma configurazione del codice.
+     ============================================================ */
+  var SUPABASE_URL = "https://ikjvdhrimvcqdzblnzdw.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_yAR3BkwonpfWf5Qg0JvDzg_B0y4-4Ml";
 
-  function normalizeUrl(u){ return (u || "").trim().replace(/\/+$/, ""); }
-
-  /* Livello di salvataggio della configurazione.
-     La configurazione viene salvata appena inserita (vedi gli
-     ascoltatori "input" e l'inizio di connectAndSignIn), con
-     verifica reale del supporto: localStorage (browser normale,
-     GitHub Pages inclusa: sopravvive al refresh) → sessionStorage
-     (solo la scheda) → sola memoria di sessione. Se l'ambiente
-     blocca lo storage — nell'anteprima dentro Muse la pagina gira
-     in un iframe che può negare localStorage — updateCfgUI() lo
-     dichiara accanto ai campi invece di fingere una persistenza
-     che non c'è. La password non passa mai da qui.
-     Due cause reali del reset trovate e corrette in questa versione:
-     1) saveCfg riscriveva l'intero oggetto salvato con i valori dei
-        campi in quel momento: bastava svuotare un campo (per esempio
-        cancellare la chiave per reincollarla) perché il salvataggio
-        su "input" sovrascrivesse la configurazione completa con una
-        stringa vuota. Ora saveCfg fonde i valori: un campo vuoto NON
-        sovrascrive mai il valore già salvato; solo un valore non
-        vuoto lo sostituisce.
-     2) Il pulsante "Esci da Supabase" cancellava anche la
-        configurazione salvata (clearCfg su localStorage e
-        sessionStorage): a ogni logout, URL e chiave andavano
-        reinseriti. Logout e configurazione sono cose separate: il
-        logout chiude solo la sessione Auth (gestita dalla libreria
-        Supabase), la configurazione pubblica resta salvata. */
-  var CFG_KEY = "mcl-sb-config";
-  var memCfg = null;
-  function probeStore(store){
-    if(!store) return false;
-    try{ var t = CFG_KEY + "__probe"; store.setItem(t, "1"); var ok = store.getItem(t) === "1"; store.removeItem(t); return ok; }catch(e){ return false; }
-  }
-  function safeStore(name){ try{ return window[name]; }catch(e){ return null; } }
-  var storageMode = probeStore(safeStore("localStorage")) ? "local" : (probeStore(safeStore("sessionStorage")) ? "session" : "memory");
-  /* Scrittura effettiva: a ogni salvataggio si ritenta localStorage
-     (non ci si fida solo della sonda iniziale, che può fallire per
-     un blocco temporaneo) e si registra quale store ha accettato
-     davvero la scrittura, così il testo di stato resta veritiero. */
-  function persistCfg(cfg){
-    var ls = safeStore("localStorage");
-    if(ls){ try{ ls.setItem(CFG_KEY, JSON.stringify(cfg)); storageMode = "local"; return; }catch(e){} }
-    var ss = safeStore("sessionStorage");
-    if(ss){ try{ ss.setItem(CFG_KEY, JSON.stringify(cfg)); storageMode = "session"; return; }catch(e){} }
-    storageMode = "memory";
-  }
-  function saveCfg(url, key){
-    var prev = readCfg() || {};
-    var cfg = {
-      url: normalizeUrl(url) || prev.url || "",
-      key: (key || "").trim() || prev.key || ""
-    };
-    memCfg = cfg;
-    persistCfg(cfg);
-    updateCfgUI();
-    return cfg;
-  }
-  function readCfg(){
-    if(memCfg) return memCfg;
-    var stores = [safeStore("localStorage"), safeStore("sessionStorage")];
-    for(var i = 0; i < stores.length; i++){
-      try{ var v = stores[i] && stores[i].getItem(CFG_KEY); if(v){ memCfg = JSON.parse(v); return memCfg; } }catch(e){}
-    }
-    return null;
-  }
-
-  /* I campi URL/chiave esistono due volte (schermata di accesso e
-     Impostazioni): vanno tenuti allineati, così il pulsante Collega /
-     Accedi usa sempre gli stessi valori, ovunque venga premuto. */
-  function cfgFieldValues(){
-    var gu = el("sbGateUrl"), gk = el("sbGateKey"), u = el("sbUrl"), k = el("sbKey");
-    return {
-      url: normalizeUrl((gu && gu.value) || (u && u.value) || ""),
-      key: ((gk && gk.value) || (k && k.value) || "").trim()
-    };
-  }
-  function syncCfgFields(url, key){
-    ["sbGateUrl", "sbUrl"].forEach(function(id){ var f = el(id); if(f && url) f.value = url; });
-    ["sbGateKey", "sbKey"].forEach(function(id){ var f = el(id); if(f && key) f.value = key; });
-  }
-  /* Stato reale della configurazione, mostrato accanto ai campi in
-     entrambe le schermate: distingue "manca tutto", "manca solo un
-     valore" (dice quale) e "configurazione salvata", e dichiara se
-     in questo ambiente il salvataggio sopravvive al refresh. */
+  function readCfg(){ return { url: SUPABASE_URL, key: SUPABASE_KEY }; }
   function updateCfgUI(){
-    var cfg = readCfg();
-    var vals = cfgFieldValues();
-    var url = (cfg && cfg.url) || vals.url;
-    var key = (cfg && cfg.key) || vals.key;
-    var text;
-    if(url && key){ text = "Configurazione salvata su questo dispositivo per il progetto " + url + ": non devi reinserire URL e chiave. Inserisci email e password e premi Accedi."; }
-    else if(url){ text = "Configurazione incompleta: l'URL del progetto è presente (" + url + "), manca la Publishable Key (chiave anon). Incollala una volta sola: verrà ricordata su questo dispositivo."; }
-    else if(key){ text = "Configurazione incompleta: la Publishable Key è presente, manca l'URL del progetto Supabase."; }
-    else { text = "Nessuna configurazione salvata: inserisci URL del progetto e Publishable Key del tuo progetto Supabase."; }
-    if(storageMode === "local"){ text += " Salvataggio attivo in localStorage: la configurazione resta dopo il refresh, anche nella versione pubblicata su GitHub Pages."; }
-    else if(storageMode === "session"){ text += " Attenzione: in questo ambiente localStorage è bloccato, quindi la configurazione resta solo per questa scheda (sessionStorage). Nella versione pubblicata su GitHub Pages, in un browser normale, viene salvata in localStorage e resta dopo il refresh."; }
-    else { text += " Attenzione: in questo ambiente (anteprima in Muse) il browser blocca sia localStorage sia sessionStorage, quindi la configurazione resta solo finché la pagina è aperta e verrà richiesta di nuovo dopo un refresh. Nella versione pubblicata su GitHub Pages, in un browser normale, viene salvata in localStorage e resta dopo il refresh."; }
+    var text = "Supabase già configurato nel codice per il progetto " + SUPABASE_URL + ": nessun URL o chiave da inserire. Inserisci email e password e premi Accedi.";
     var g = el("sbGateCfgState"); if(g) g.textContent = text;
-    var s = el("sbCfgState"); if(s) s.textContent = text;
+    var s = el("sbCfgState"); if(s) s.textContent = "Supabase già configurato nel codice: nessun URL o chiave da inserire.";
   }
 
   function setOffline(note){
     sb.online = false;
-    /* Il badge riflette lo stato reale: una configurazione salvata ma
-       senza sessione attiva NON è "Non configurato". */
-    var cfgNow = readCfg();
-    var badgeText = (cfgNow && cfgNow.url && cfgNow.key) ? "Configurata · non connesso"
-      : (cfgNow && (cfgNow.url || cfgNow.key)) ? "Configurazione incompleta" : "Non configurato";
-    setStatus("offline", "Non connesso", badgeText,
-      note || ((cfgNow && cfgNow.url && cfgNow.key)
-        ? "Configurazione Supabase <b>presente</b> su questo dispositivo (" + esc(cfgNow.url) + "), ma nessuna sessione attiva: accedi con email e password per caricare i dati dal database. Finché non accedi, la dashboard resta bloccata: in questa versione online non esiste un accesso offline."
-        : "Salvataggio online <b>non attivo</b> e accesso <b>bloccato</b>: inserisci URL e chiave del progetto Supabase e accedi con un account valido per entrare nella dashboard. Se Supabase non è configurato o non è raggiungibile, l'accesso non è consentito."));
+    setStatus("offline", "Non connesso", "Configurato · non connesso",
+      note || "Supabase è <b>già configurato</b> nel codice, ma nessuna sessione è attiva: accedi con email e password per caricare i dati dal database. Finché non accedi, la dashboard resta bloccata: in questa versione online non esiste un accesso offline.");
     var so = el("sbSignOutBtn"); if(so) so.classList.add("hidden");
     var mg = el("sbMigrateBtn"); if(mg) mg.classList.add("hidden");
   }
@@ -2270,24 +2158,26 @@ applyRoute(false);
       return "Email non confermata: in Supabase apri Authentication → Users e conferma l'utente, oppure disattiva la conferma email in Authentication → Providers → Email.";
     }
     if(m.indexOf("invalid api key") !== -1 || m.indexOf("no api key found") !== -1){
-      return "Chiave non valida: la chiave anon/publishable non corrisponde a questo progetto. Copiala da Supabase → Project Settings → API (chiave anon public; mai la service_role).";
+      return "Chiave non valida: la Publishable Key configurata nel codice non è stata accettata da Supabase per questo progetto. La dashboard resta bloccata: il problema è nella configurazione del progetto, non nelle credenziali di accesso.";
     }
     if(m.indexOf("jwt expired") !== -1 || m.indexOf("invalid jwt") !== -1 || m.indexOf("refresh token") !== -1 || (m.indexOf("session") !== -1 && m.indexOf("expired") !== -1)){
       return "Sessione scaduta o non valida: premi “Esci da Supabase” e ripeti l'accesso con email e password.";
     }
     if(m.indexOf("failed to fetch") !== -1 || m.indexOf("networkerror") !== -1 || m.indexOf("load failed") !== -1 || m.indexOf("network request failed") !== -1){
-      return "Errore di rete: impossibile raggiungere Supabase. Controlla la connessione e che l'URL del progetto sia corretto (https://<id-progetto>.supabase.co), poi riprova.";
+      return "Errore di rete: Supabase non è raggiungibile. Controlla la connessione internet e riprova: finché Supabase non risponde, la dashboard resta bloccata.";
     }
     if(m.indexOf("invalid supabase url") !== -1 || m.indexOf("invalid url") !== -1){
-      return "URL del progetto non valido: deve essere https://<id-progetto>.supabase.co (Supabase → Project Settings → API → Project URL).";
+      return "Configurazione Supabase non valida nel codice: il client non è stato inizializzato. La dashboard resta bloccata.";
     }
     return raw ? ("Errore Supabase: " + raw) : "Errore sconosciuto durante il collegamento a Supabase.";
   }
 
   /* Client con sessione persistente e rinnovo automatico espliciti:
      la sessione deve essere disponibile prima di interrogare il DB. */
-  function makeClient(url, key){
-    var client = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  /* UNICO punto di inizializzazione del client Supabase: usa
+     sempre le costanti SUPABASE_URL / SUPABASE_KEY del codice. */
+  function makeClient(){
+    var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
     /* Guardia di sessione: se la sessione Supabase viene chiusa o
        scade mentre la dashboard è aperta, si torna alla schermata
        di accesso invece di restare dentro senza autenticazione. */
@@ -2334,28 +2224,17 @@ applyRoute(false);
   }
 
   /* ---------- Collegamento + accesso (Supabase Auth) ---------- */
-  function connectAndSignIn(url, key, email, pass, msgBox, btn){
-    url = normalizeUrl(url); key = (key||"").trim(); email = (email||"").trim();
-    /* Messaggi specifici: si dice esattamente quale valore manca,
-       senza confondere configurazione, autenticazione e database. */
-    if(!url && !key){ msg(msgBox, "Configurazione mancante: mancano entrambi i valori — URL del progetto Supabase e Publishable Key (chiave anon)."); return Promise.resolve(false); }
-    if(!url){ msg(msgBox, "Configurazione incompleta: manca l'URL del progetto Supabase (Supabase → Project Settings → API → Project URL). La Publishable Key è presente."); return Promise.resolve(false); }
-    if(!key){ msg(msgBox, "Configurazione incompleta: manca la Publishable Key (chiave anon). La trovi in Supabase → Project Settings → API → Project API keys → anon public. L'URL del progetto è presente."); return Promise.resolve(false); }
-    if(url.indexOf("https://")!==0){ msg(msgBox, "L'URL del progetto deve iniziare con https:// (lo trovi in Supabase → Project Settings → API)."); return Promise.resolve(false); }
-    /* URL e chiave sono i valori effettivamente presenti nei campi in
-       questo momento, e vengono salvati SUBITO — prima dell'accesso —
-       così restano su questo dispositivo anche se il login o il
-       caricamento del database falliscono. È questo che impedisce di
-       doverli reinserire a ogni apertura. La password non viene
-       mai salvata. I campi dell'altra schermata vengono allineati. */
-    saveCfg(url, key);
-    syncCfgFields(url, key);
+  function connectAndSignIn(email, pass, msgBox, btn){
+    email = (email||"").trim();
+    /* Nessuna configurazione da inserire: il client usa le
+       costanti SUPABASE_URL / SUPABASE_KEY già nel codice. Qui si
+       controllano solo email e password (Supabase Auth). */
     if(!email || !pass){ msg(msgBox, "Inserisci email e password dell'account creato in Supabase Auth."); return Promise.resolve(false); }
-    if(!window.supabase || !window.supabase.createClient){ msg(msgBox, "Libreria Supabase non caricata: controlla la connessione di rete e ricarica la pagina."); return Promise.resolve(false); }
+    if(!window.supabase || !window.supabase.createClient){ msg(msgBox, "Supabase non raggiungibile: la libreria di collegamento non è stata caricata. Controlla la connessione di rete e ricarica la pagina. Senza Supabase la dashboard resta bloccata."); return Promise.resolve(false); }
     if(btn){ btn.disabled = true; btn.textContent = "Verifica in corso…"; }
     setStatus("connecting", "Connessione…", "Connessione");
-    try { sb.client = makeClient(url, key); }
-    catch(e){ if(btn){ btn.disabled=false; btn.textContent="Collega e accedi"; } msg(msgBox, "Configurazione non valida: " + e.message); setOffline(); return Promise.resolve(false); }
+    try { sb.client = makeClient(); }
+    catch(e){ if(btn){ btn.disabled=false; btn.textContent="Collega e accedi"; } msg(msgBox, "Supabase non raggiungibile: inizializzazione del client non riuscita (" + e.message + "). La dashboard resta bloccata."); setOffline(); return Promise.resolve(false); }
     var authOk = false;
     return sb.client.auth.signInWithPassword({ email:email, password:pass }).then(function(res){
       if(res.error) throw res.error;
@@ -2369,7 +2248,6 @@ applyRoute(false);
       sb.user = session.user;
       authOk = true;
       sb.online = true;
-      saveCfg(url, key);
       /* "Connesso" viene mostrato solo dopo che anche il caricamento
          iniziale delle tabelle è riuscito (passaggio successivo). */
       return loadRemote();
@@ -2400,25 +2278,7 @@ applyRoute(false);
   var form = el("sbForm");
   if(form) form.addEventListener("submit", function(e){
     e.preventDefault();
-    connectAndSignIn(el("sbUrl").value, el("sbKey").value, el("sbEmail").value, el("sbPass").value, el("sbMsg"), el("sbConnectBtn"));
-  });
-  /* Salvataggio immediato della configurazione mentre l'utente
-     scrive o incolla: URL e chiave (valori pubblici) vengono
-     ricordati su questo dispositivo senza aspettare un accesso
-     riuscito, e i campi della schermata di accesso e delle
-     Impostazioni restano allineati tra loro. */
-  var cfgSaveTimer = null;
-  var cfgPairs = { sbGateUrl:"sbUrl", sbUrl:"sbGateUrl", sbGateKey:"sbKey", sbKey:"sbGateKey" };
-  Object.keys(cfgPairs).forEach(function(id){
-    var f = el(id); if(!f) return;
-    f.addEventListener("input", function(){
-      var pair = el(cfgPairs[id]); if(pair) pair.value = f.value;
-      clearTimeout(cfgSaveTimer);
-      cfgSaveTimer = setTimeout(function(){
-        var v = cfgFieldValues();
-        if(v.url || v.key) saveCfg(v.url, v.key); else updateCfgUI();
-      }, 400);
-    });
+    connectAndSignIn(el("sbEmail").value, el("sbPass").value, el("sbMsg"), el("sbConnectBtn"));
   });
   var retry = el("sbRetryBtn");
   if(retry) retry.addEventListener("click", function(){ syncNow().then(function(ok){ if(ok && typeof showToast==="function") showToast("Salvataggio online riuscito"); }); });
@@ -2429,13 +2289,14 @@ applyRoute(false);
     var done = function(){
       sb.user = null;
       sb.online = false;
-      /* Logout = solo chiusura della sessione Supabase Auth. La
-         configurazione salvata (URL + chiave pubblica) NON viene
-         cancellata: resta su questo dispositivo e al prossimo
-         accesso i campi sono già compilati. Uscita = ritorno alla
-         schermata di accesso: la pagina viene ricaricata, così la
-         dashboard riparte bloccata (gate-locked) e senza sessione
-         non è più raggiungibile. */
+      /* Logout = solo chiusura della sessione Supabase Auth.
+         La configurazione non viene toccata: URL e Publishable
+         Key sono nel codice sorgente, non in un campo o in uno
+         storage, quindi non possono essere cancellati o richiesti
+         di nuovo. Uscita = ritorno alla schermata di accesso: la
+         pagina viene ricaricata, così la dashboard riparte
+         bloccata (gate-locked) e senza sessione non è più
+         raggiungibile. */
       location.reload();
     };
     if(sb.client) sb.client.auth.signOut().then(done, done); else done();
@@ -2456,7 +2317,7 @@ applyRoute(false);
   var gateLogin = el("sbGateLogin");
   if(gateLogin) gateLogin.addEventListener("click", function(){
     gateLogin.disabled = true; gateLogin.textContent = "Verifica in corso…";
-    connectAndSignIn(el("sbGateUrl").value, el("sbGateKey").value, el("sbGateEmail").value, el("sbGatePass").value, el("sbGateMsg"), null)
+    connectAndSignIn(el("sbGateEmail").value, el("sbGatePass").value, el("sbGateMsg"), null)
       .then(function(ok){
         gateLogin.disabled = false; gateLogin.textContent = "Accedi con Supabase";
         if(ok){
@@ -2468,42 +2329,36 @@ applyRoute(false);
   });
 
   /* ---------- Ripristino sessione all'avvio ----------
-     A ogni caricamento (apertura, refresh, collegamento diretto) la
-     sessione viene verificata da zero: se su questo dispositivo è
-     ricordata la configurazione pubblica del progetto, ricrea il
-     client e recupera la sessione Supabase esistente: solo se è
-     valida — e solo se il caricamento dal database riesce — si
-     entra nella dashboard; in ogni altro caso si resta bloccati
-     sulla schermata di accesso. Nessuno stato salvato nel browser
-     (configurazione, hash, flag locali) sblocca da solo la
-     dashboard: l'unico sblocco è una sessione Supabase valida. */
+     A ogni caricamento (apertura, refresh, collegamento diretto)
+     il client viene inizializzato automaticamente con la
+     configurazione nel codice e la sessione viene verificata da
+     zero: solo se è valida — e solo se il caricamento dal
+     database riesce — si entra nella dashboard; in ogni altro
+     caso si resta bloccati sulla schermata di accesso. Nessuno
+     stato salvato nel browser (hash, flag locali) sblocca da solo
+     la dashboard: l'unico sblocco è una sessione Supabase valida.
+     Funziona allo stesso modo in locale e su GitHub Pages,
+     perché URL e chiave sono nel file stesso. */
   (function restoreSession(){
-    var cfg = readCfg();
-    if(!cfg || !cfg.url || !cfg.key){
-      /* Nessuna configurazione completa salvata su questo
-         dispositivo: precompila ciò che esiste (o, se non esiste
-         nulla, l'URL reale del progetto, valore pubblico) e mostra
-         accanto ai campi esattamente cosa manca — invece di
-         dichiarare sempre "non configurato". */
-      if(cfg && (cfg.url || cfg.key)) syncCfgFields(cfg.url || "", cfg.key || "");
-      else syncCfgFields(DEFAULT_PROJECT_URL, "");
-      updateCfgUI();
-      setOffline();
-      return;
-    }
-    /* Configurazione recuperata: campi precompilati in entrambe le
-       schermate, poi client ricreato e sessione Auth recuperata
-       PRIMA di caricare le tabelle (loadRemote avviene solo con
-       una sessione valida). */
-    syncCfgFields(cfg.url, cfg.key);
+    /* Configurazione sempre presente (è nel codice): si crea il
+       client con makeClient() e si recupera la sessione Auth
+       PRIMA di caricare le tabelle. Solo una sessione valida con
+       caricamento riuscito sblocca la dashboard; in ogni altro
+       caso — nessuna sessione, errore di rete, Supabase non
+       raggiungibile — si resta sulla schermata di accesso, che
+       chiede solo email e password. */
     updateCfgUI();
     if(!window.supabase || !window.supabase.createClient){
       msg(el("sbGateMsg"), "Supabase non raggiungibile: la libreria di collegamento non è stata caricata. Controlla la connessione di rete e ricarica la pagina. Senza Supabase la dashboard resta bloccata.");
       setOffline("Salvataggio online <b>non attivo</b>: Supabase non è raggiungibile da questo dispositivo. La dashboard resta bloccata finché il collegamento non è disponibile e l'accesso non riesce.");
       return;
     }
-    try { sb.client = makeClient(cfg.url, cfg.key); }
-    catch(e){ setOffline(); return; }
+    try { sb.client = makeClient(); }
+    catch(e){
+      msg(el("sbGateMsg"), "Supabase non raggiungibile: inizializzazione del client non riuscita. Controlla la connessione e ricarica la pagina. La dashboard resta bloccata.");
+      setOffline();
+      return;
+    }
     setStatus("connecting", "Ripristino sessione…", "Connessione");
     sb.client.auth.getSession().then(function(res){
       var session = res && res.data ? res.data.session : null;
