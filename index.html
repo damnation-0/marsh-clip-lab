@@ -887,6 +887,10 @@ create table if not exists public.clips (
 -- GRANT obbligatori: senza questi permessi SQL il ruolo "authenticated"
 -- riceve "permission denied for table ..." prima ancora che le policy
 -- RLS vengano valutate. GRANT e RLS sono due livelli distinti.
+-- AUDIT: nessun permesso per anon/public — le tabelle del Lab sono
+-- accessibili SOLO al ruolo authenticated, sempre tramite RLS.
+revoke all on public.sources from anon, public;
+revoke all on public.clips from anon, public;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.sources to authenticated;
 grant select, insert, update, delete on public.clips to authenticated;
@@ -899,25 +903,25 @@ drop policy if exists "sources_insert_own" on public.sources;
 drop policy if exists "sources_update_own" on public.sources;
 drop policy if exists "sources_delete_own" on public.sources;
 create policy "sources_select_own" on public.sources
-  for select using (auth.uid() = user_id);
+  for select to authenticated using (auth.uid() = user_id);
 create policy "sources_insert_own" on public.sources
-  for insert with check (auth.uid() = user_id);
+  for insert to authenticated with check (auth.uid() = user_id);
 create policy "sources_update_own" on public.sources
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "sources_delete_own" on public.sources
-  for delete using (auth.uid() = user_id);
+  for delete to authenticated using (auth.uid() = user_id);
 drop policy if exists "clips_select_own" on public.clips;
 drop policy if exists "clips_insert_own" on public.clips;
 drop policy if exists "clips_update_own" on public.clips;
 drop policy if exists "clips_delete_own" on public.clips;
 create policy "clips_select_own" on public.clips
-  for select using (auth.uid() = user_id);
+  for select to authenticated using (auth.uid() = user_id);
 create policy "clips_insert_own" on public.clips
-  for insert with check (auth.uid() = user_id);
+  for insert to authenticated with check (auth.uid() = user_id);
 create policy "clips_update_own" on public.clips
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "clips_delete_own" on public.clips
-  for delete using (auth.uid() = user_id);
+  for delete to authenticated using (auth.uid() = user_id);
 create index if not exists sources_user_idx on public.sources (user_id);
 create index if not exists clips_user_idx on public.clips (user_id);
 create index if not exists clips_user_source_idx on public.clips (user_id, source_id);
@@ -1073,12 +1077,173 @@ select tablename, policyname, cmd, qual, with_check
           <p class="activity-note" style="margin-bottom:10px"><b>Modifiche JavaScript:</b> <span class="mono">syncNow()</span> rilegge la sessione con <span class="mono">getSession()</span> prima di salvare, così la <span class="mono">user_id</span> inviata coincide sempre con <span class="mono">auth.uid()</span> del token attivo; nuovo controllo <span class="mono">ownerId()</span> usato da <span class="mono">sourceToRow()</span> e <span class="mono">clipToRow()</span>; upsert di <span class="mono">sources</span> e <span class="mono">clips</span> con <span class="mono">onConflict: "user_id,id"</span> (le sources restano salvate prima delle clips, così la relazione resta valida); messaggio d'errore RLS aggiornato: distingue il caso “riga di un altro account / ID condiviso” e rimanda allo script 1-bis.</p>
           <p class="activity-note"><b>Test — dichiarazione onesta:</b> i test contro il progetto Supabase reale con il vecchio account e con un nuovo account <b>non sono eseguibili da questa pagina né dall'ambiente di modifica</b> (servono le credenziali dei due account e l'esecuzione dello script nel SQL Editor del progetto), quindi <b>non vengono dichiarati superati</b>. Verificati qui: coerenza tra codice JavaScript e script SQL (colonna proprietario <span class="mono">user_id</span>, nomi tabelle, <span class="mono">onConflict</span> allineato alla chiave composta) e idempotenza dello script (ogni blocco può essere rieseguito senza errori né perdita di dati). <b>Problemi ancora presenti finché non agisci tu:</b> lo script 1-bis va eseguito una volta nel SQL Editor di Supabase e il file aggiornato va ricaricato su GitHub Pages; solo dopo, prova l'accesso con il vecchio account (deve ritrovare le sue clip) e con il nuovo account (deve completare la migrazione iniziale con le sue righe <span class="mono">s1/c1/c2/c3</span> e non vedere quelle dell'altro).</p>
         </details>
+        <details class="sb-details" open>
+          <summary>1-quater · Audit completo di sicurezza — script incrementale, test a due account e rapporto</summary>
+          <p class="activity-note" style="margin-bottom:10px"><b>Problemi individuati in questo audit (sul codice reale).</b> <b>1) Gate solo visivo + render prima del login (media):</b> la dashboard veniva renderizzata nel DOM anche senza sessione, nascosta solo dal CSS — rimuovendo la classe <span class="mono">gate-locked</span> dal body si entrava nell'interfaccia offline con i dati iniziali, senza alcuna autenticazione. Le righe del database degli altri account non erano presenti (vengono caricate solo dopo il login), ma l'aggiramento dell'interfaccia era reale. <b>2) Query senza filtro proprietario (media-bassa):</b> letture e cancellazioni di riconciliazione si affidavano alla sola RLS, senza un filtro esplicito su <span class="mono">user_id</span> — nessuna difesa in profondità se una policy fosse configurata male. <b>3) Script SQL iniziale incoerente (media-bassa):</b> lo script del punto 1 creava le policy senza <span class="mono">TO authenticated</span> (ruolo di default: PUBLIC) e senza alcun <span class="mono">REVOKE</span> per <span class="mono">anon</span>/<span class="mono">public</span>; la protezione dipendeva dai soli GRANT. <b>4) Sessione lasciata attiva dopo un accesso incompleto (media-bassa):</b> se l'autenticazione riusciva ma il database rifiutava il caricamento, il token di sessione restava salvato nel browser con la dashboard bloccata. <b>5) Import backup senza validazione (bassa):</b> ID e URL importati finivano in attributi <span class="mono">href</span>/<span class="mono">data-*</span> senza controllo: un file di backup malevolo poteva iniettare attributi o URL non YouTube. <b>6)</b> La funzione <span class="mono">esc()</span> non neutralizzava l'apice singolo. <b>Verificati e risultati corretti:</b> nessuna <span class="mono">service_role</span> o Secret Key nel frontend (presente solo la Publishable Key pubblica, per progetto); nessuna password nel codice; nessun <span class="mono">signUp</span> dal frontend; <span class="mono">detectSessionInUrl: false</span> (nessun token accettato da URL); unico punto di creazione del client; nessun dato del Lab salvato in <span class="mono">localStorage</span> (solo la sessione, gestita dalla libreria ufficiale Supabase); upsert con <span class="mono">onConflict "user_id,id"</span> coerente con la chiave primaria composta.</p>
+          <p class="activity-note" style="margin-bottom:10px"><b>Correzioni applicate in questa versione.</b> <b>JavaScript:</b> la dashboard non viene più renderizzata prima dell'autenticazione (render solo dopo sessione valida <i>e</i> caricamento riuscito, anche nel percorso di migrazione iniziale); letture <span class="mono">SELECT</span> e riconciliazione <span class="mono">DELETE</span> filtrano sempre anche per <span class="mono">user_id = auth.uid()</span> oltre alla RLS; se l'autenticazione riesce ma il database rifiuta il caricamento, la sessione viene chiusa con <span class="mono">signOut()</span> invece di restare attiva; <span class="mono">esc()</span> neutralizza anche l'apice singolo; l'import dei backup valida ID (solo <span class="mono">[A-Za-z0-9_-]</span>) e URL sorgente (solo https YouTube). <b>SQL:</b> lo script del punto 1 ora revoca i permessi ad <span class="mono">anon</span>/<span class="mono">public</span> e crea le policy con <span class="mono">TO authenticated</span>; qui sotto, lo <b>script incrementale 1-quater</b> riallinea un progetto esistente: REVOKE, GRANT solo ad <span class="mono">authenticated</span>, RLS attiva e forzata, default <span class="mono">auth.uid()</span>, ricreazione delle 8 policy esplicite e query di verifica in sola lettura. Nessun <span class="mono">DROP TABLE</span>, nessun dato cancellato, RLS mai disattivata.</p>
+          <textarea class="sql-box" id="sqlAuditBox" readonly spellcheck="false">-- Marsh Clip Lab — AUDIT SICUREZZA: script incrementale 1-quater
+-- Riallinea permessi, RLS e policy di sources/clips su un progetto
+-- ESISTENTE. Incrementale, sicuro e idempotente (puoi rieseguirlo):
+-- nessun DROP TABLE, nessun dato cancellato, RLS mai disattivata.
+-- L'unico DROP riguarda le policy RLS, ricreate subito sotto.
+-- Eseguilo in Supabase -> SQL Editor -> New query -> Run.
+
+-- 1) Permessi SQL: SOLO il ruolo authenticated, solo sulle due
+--    tabelle del Lab. anon e public non devono avere alcun permesso:
+--    senza autenticazione, nessuna lettura/scrittura e' possibile.
+revoke all on public.sources from anon, public;
+revoke all on public.clips from anon, public;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.sources to authenticated;
+grant select, insert, update, delete on public.clips to authenticated;
+
+-- 2) RLS attiva e FORZATA su entrambe le tabelle: con FORCE, le
+--    policy valgono anche per il proprietario delle tabelle.
+alter table public.sources enable row level security;
+alter table public.clips enable row level security;
+alter table public.sources force row level security;
+alter table public.clips force row level security;
+
+-- 3) Colonna proprietario valorizzata dal server con auth.uid()
+alter table public.sources alter column user_id set default auth.uid();
+alter table public.clips alter column user_id set default auth.uid();
+
+-- 4) Policy: rimozione di TUTTE le policy esistenti sulle due
+--    tabelle e ricreazione delle 8 policy esplicite, solo per il
+--    ruolo authenticated — SELECT con USING, INSERT con WITH CHECK,
+--    UPDATE con USING + WITH CHECK, DELETE con USING,
+--    sempre auth.uid() = user_id. Ogni utente accede esclusivamente
+--    ai propri record.
+do $$
+declare p record;
+begin
+  for p in select policyname, tablename from pg_policies
+            where schemaname = 'public'
+              and tablename in ('sources', 'clips') loop
+    execute format('drop policy if exists %I on public.%I',
+                   p.policyname, p.tablename);
+  end loop;
+end $$;
+create policy "sources_select_own" on public.sources
+  for select to authenticated using (auth.uid() = user_id);
+create policy "sources_insert_own" on public.sources
+  for insert to authenticated with check (auth.uid() = user_id);
+create policy "sources_update_own" on public.sources
+  for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "sources_delete_own" on public.sources
+  for delete to authenticated using (auth.uid() = user_id);
+create policy "clips_select_own" on public.clips
+  for select to authenticated using (auth.uid() = user_id);
+create policy "clips_insert_own" on public.clips
+  for insert to authenticated with check (auth.uid() = user_id);
+create policy "clips_update_own" on public.clips
+  for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "clips_delete_own" on public.clips
+  for delete to authenticated using (auth.uid() = user_id);
+
+-- 5) Indici a supporto di policy e relazione clips -> sources
+create index if not exists sources_user_idx
+  on public.sources (user_id);
+create index if not exists clips_user_idx
+  on public.clips (user_id);
+create index if not exists clips_user_source_idx
+  on public.clips (user_id, source_id);
+notify pgrst, 'reload schema';
+
+-- 6) VERIFICHE (sola lettura, non modificano nulla)
+-- 6a) RLS: atteso rls_attiva = true e rls_forzata = true per entrambe
+select c.relname as tabella, c.relrowsecurity as rls_attiva,
+       c.relforcerowsecurity as rls_forzata
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public' and c.relname in ('sources', 'clips');
+-- 6b) GRANT: attese SOLO righe con grantee = authenticated
+select grantee, table_name, privilege_type
+  from information_schema.role_table_grants
+ where table_schema = 'public'
+   and table_name in ('sources', 'clips')
+   and grantee in ('anon', 'public', 'authenticated')
+ order by table_name, grantee, privilege_type;
+-- 6c) Policy: attese 8 righe, roles = {authenticated},
+--     qual/with_check con auth.uid() = user_id
+select tablename, policyname, cmd, roles, qual, with_check
+  from pg_policies
+ where schemaname = 'public' and tablename in ('sources', 'clips')
+ order by tablename, cmd;
+-- 6d) Chiave primaria / vincolo UNIQUE degli upsert:
+--     atteso "user_id,id" per entrambe le tabelle
+select tc.table_name,
+       string_agg(k.column_name, ',' order by k.ordinal_position)
+         as chiave_primaria
+  from information_schema.table_constraints tc
+  join information_schema.key_column_usage k
+    on k.constraint_name = tc.constraint_name
+   and k.table_schema = tc.table_schema
+   and k.table_name = tc.table_name
+ where tc.constraint_type = 'PRIMARY KEY'
+   and tc.table_schema = 'public'
+   and tc.table_name in ('sources', 'clips')
+ group by tc.table_name;</textarea>
+          <div style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" id="copySqlAuditBtn">Copia lo script audit 1-quater</button></div>
+          <p class="activity-note" style="margin:14px 0 10px"><b>Test di isolamento a due account (harness SQL).</b> Il test negativo incrociato — il secondo account che prova a leggere, modificare, eliminare e impersonare le righe del primo — va eseguito nel progetto reale: qui sotto trovi lo script pronto. Sostituisci <span class="mono">&lt;UUID_A&gt;</span> e <span class="mono">&lt;UUID_B&gt;</span> con gli ID dei due utenti (<b>Supabase → Authentication → Users</b>), esegui <b>una sezione alla volta</b> nel SQL Editor e confronta i risultati attesi scritti nei commenti. Ogni sezione è una transazione chiusa da <span class="mono">rollback</span>: non lascia dati nel database.</p>
+          <textarea class="sql-box" id="sqlTestBox" readonly spellcheck="false">-- Marsh Clip Lab — TEST ISOLAMENTO A DUE ACCOUNT
+-- Sostituisci <UUID_A> e <UUID_B> con gli ID reali dei due utenti
+-- (Supabase -> Authentication -> Users). Esegui UNA sezione alla
+-- volta nel SQL Editor. Ogni sezione termina con rollback:
+-- nessun dato di test resta nel database.
+
+-- SEZIONE T1 — A inserisce e rilegge la PROPRIA riga
+-- Atteso: insert riuscita; la select finale mostra 1 riga,
+-- con user_id = <UUID_A> (valorizzato da auth.uid()).
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '<UUID_A>', true);
+select set_config('request.jwt.claims',
+  '{"sub":"<UUID_A>","role":"authenticated"}', true);
+insert into public.sources (id, title) values ('audit-t1', 'Test A');
+select id, user_id from public.sources where id = 'audit-t1';
+rollback;
+
+-- SEZIONE T2 — B NON vede, NON modifica, NON elimina la riga di A
+-- Atteso: visibili_da_b = 0; UPDATE 0; DELETE 0.
+begin;
+insert into public.sources (id, user_id, title)
+  values ('audit-t2', '<UUID_A>', 'Riga di A (setup di test)');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '<UUID_B>', true);
+select set_config('request.jwt.claims',
+  '{"sub":"<UUID_B>","role":"authenticated"}', true);
+select count(*) as visibili_da_b
+  from public.sources where id = 'audit-t2';
+update public.sources set title = 'manomessa' where id = 'audit-t2';
+delete from public.sources where id = 'audit-t2';
+rollback;
+
+-- SEZIONE T3 — B prova a inserire una riga COME SE FOSSE A
+-- Atteso: ERRORE "new row violates row-level security policy"
+-- (codice 42501) = test SUPERATO. Dopo l'errore esegui rollback;
+-- per chiudere la transazione interrotta.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '<UUID_B>', true);
+select set_config('request.jwt.claims',
+  '{"sub":"<UUID_B>","role":"authenticated"}', true);
+insert into public.sources (id, user_id, title)
+  values ('audit-t3', '<UUID_A>', 'Falsa riga di A');
+rollback;</textarea>
+          <div style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" id="copySqlTestBtn">Copia lo script dei test a due account</button></div>
+          <p class="activity-note" style="margin-top:14px;margin-bottom:10px"><b>Test realmente superati.</b> Sul codice: verifica statica completa del file (nessuna chiave segreta o <span class="mono">service_role</span>, nessun dato in <span class="mono">localStorage</span>, unico client, nessun token da URL, nessun <span class="mono">signUp</span>); coerenza JavaScript ↔ SQL (colonna proprietario, <span class="mono">onConflict</span> allineato alla chiave composta, sources salvate prima delle clips); idempotenza degli script 1-bis e 1-quater per costruzione. Sul progetto reale, nella sessione di lavoro del 12/12: accesso con il secondo account riuscito (dashboard aperta, “Dati caricati dal database”, caricate le sue 3 clip e il suo video sorgente, nessun errore RLS) — quel test dimostra login e caricamento del secondo account, <b>non</b> i test negativi incrociati, che restano da eseguire con l'harness qui sopra.</p>
+          <p class="activity-note" style="margin-bottom:10px"><b>Test non eseguibili da questa pagina/ambiente</b> (dichiarati onestamente, non dati per superati): i test negativi T2/T3 tra i due account contro il database reale — servono gli UUID e l'esecuzione nel SQL Editor del progetto; la verifica delle impostazioni Auth del progetto (registrazioni pubbliche disattivate, conferma email) — il pannello Supabase non è accessibile da qui; la verifica della copia pubblicata su GitHub Pages dopo il ricaricamento del file aggiornato.</p>
+          <p class="activity-note"><b>Vulnerabilità e limiti ancora presenti.</b> <b>1)</b> Il gate resta un livello lato client: la protezione vera dei dati è Supabase Auth + RLS lato server; i dati iniziali di seed (le 3 clip e il video di partenza) sono contenuti nel file pubblico per costruzione — non sono righe del database di altri account, ma chi scarica il file li può leggere. <b>2)</b> I token di sessione sono conservati nel browser dalla libreria ufficiale Supabase (<span class="mono">localStorage</span>): un eventuale XSS potrebbe rubarli — mitigato da escaping completo e dall'assenza di script di terze parti oltre alla CDN Supabase e ai font (la libreria è caricata da CDN senza hash SRI). <b>3)</b> Se le registrazioni pubbliche restano attive nel progetto, chiunque può creare un account e ottenere un proprio workspace: vanno disattivate nel pannello (punto 2). <b>4)</b> La relazione <span class="mono">clips.source_id → sources.id</span> è logica, non una foreign key composta: una clip può avere <span class="mono">source_id</span> vuoto (video eliminato) e il vincolo composto la rifiuterebbe; l'integrità è mantenuta dall'app (salva sempre prima le sources, filtra per utente) e dalle policy — un trigger di controllo è possibile in futuro, ma non viene imposto senza poterlo provare sul progetto reale. <b>5)</b> La password dell'account usata nei test è stata condivisa in chat durante la sessione di lavoro: va cambiata in <b>Supabase → Authentication → Users</b> e non va più condivisa in chat. <b>6)</b> Il backup JSON esportato contiene i dati in chiaro: va conservato in un luogo sicuro. <b>7)</b> Le modifiche non ancora sincronizzate (errore di salvataggio) vivono solo nella sessione aperta: un refresh le perde — in caso di errore usa “Riprova salvataggio” o esporta il backup prima di ricaricare.</p>
+        </details>
         <details class="sb-details">
           <summary>2 · Configurare Supabase (passi manuali nel pannello)</summary>
           <ol class="steps">
             <li>Vai su <b>supabase.com</b>, crea un account e un nuovo progetto (nome a piacere, es. <code>marsh-clip-lab</code>).</li>
             <li>Apri <b>SQL Editor</b>, incolla lo script del punto 1 e premi <b>Run</b>.</li>
-            <li>Apri <b>Authentication → Users → Add user</b>: crea l'unico account proprietario con la tua email e una password. In <b>Authentication → Providers → Email</b> puoi disattivare le registrazioni pubbliche, così nessun altro può creare un account.</li>
+            <li>Apri <b>Authentication → Users → Add user</b>: crea l'unico account proprietario con la tua email e una password. In <b>Authentication → Providers → Email</b> <b>disattiva le registrazioni pubbliche</b> (“Allow new users to sign up” off): è un passaggio obbligatorio dell'audit di sicurezza — se le registrazioni restano aperte, chiunque può creare un account e ottenere un proprio workspace, anche se non può vedere i dati degli altri account.</li>
             <li>Project URL e Publishable Key sono <b>già configurati nel codice sorgente</b> del Lab: non vanno incollati da nessuna parte. Nel frontend è presente solo la chiave pubblica (publishable); la service_role key non è mai presente nel sito.</li>
             <li>Premi <b>Collega e accedi</b>: al primo accesso, se il database è vuoto, il Lab carica automaticamente le clip e i video presenti (migrazione iniziale, senza duplicati: le righe usano ID stabili e vengono aggiornate, non ricreate).</li>
           </ol>
@@ -1313,7 +1478,7 @@ function renderActivity(){
 /* ---------- Utility ---------- */
 function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
-function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,"."); }
 function toSec(t){ var m = /^\s*(\d{1,3}):([0-5]\d)\s*$/.exec(t||""); return m ? parseInt(m[1],10)*60+parseInt(m[2],10) : null; }
 function clipById(id){ for(var i=0;i<clips.length;i++) if(clips[i].id===id) return clips[i]; return null; }
@@ -1347,6 +1512,13 @@ function sourceCardHTML(src, inSettings){
     + '</div></div></div>';
 }
 function uid(){ return "c" + Date.now().toString(36) + Math.floor(Math.random()*999).toString(36); }
+/* AUDIT SICUREZZA: ID e URL che arrivano da un backup importato non sono
+   fidati — un ID con virgolette potrebbe rompere gli attributi HTML
+   generati dalle viste, un URL non-YouTube/non-https potrebbe finire in
+   un href. cleanId accetta solo [A-Za-z0-9_-] (max 64 caratteri),
+   cleanYtUrl solo URL https di YouTube; altrimenti valori sicuri. */
+function cleanId(v, prefix){ var s = String(v==null?"":v); return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : (prefix||"c") + uid(); }
+function cleanYtUrl(v){ var s = String(v==null?"":v).trim(); return /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be)\//i.test(s) ? s : ""; }
 function badgeHTML(clip){ var st = statusOf(clip.status); return '<span class="badge st-'+st.key+'"><span class="dot"></span>'+st.label+'</span>'; }
 function cutsChips(clip){ return clip.cuts.map(function(c){ return '<span class="chip-time">'+esc(c[0])+' – '+esc(c[1])+'</span>'; }).join(""); }
 function packageText(clip){
@@ -1809,12 +1981,12 @@ function importData(file){
       if(!Array.isArray(arr) || !arr.length) throw new Error("empty");
       if(!Array.isArray(data) && Array.isArray(data.sources) && data.sources.length){
         sources = data.sources.map(function(s){
-          return { id: String(s.id || ("s"+uid())), title: String(s.title || "Video senza titolo"), url: String(s.url || ""), description: String(s.description || ""), game: s.game || "Clash of Clans", addedLabel: String(s.addedLabel || "Importato da backup") };
+          return { id: cleanId(s.id, "s"), title: String(s.title || "Video senza titolo"), url: cleanYtUrl(s.url), description: String(s.description || ""), game: s.game || "Clash of Clans", addedLabel: String(s.addedLabel || "Importato da backup") };
         });
       }
       clips = arr.map(function(c, i){
         return {
-          id: c.id || uid(), sourceId: typeof c.sourceId==="string" ? c.sourceId : (sources.length ? sources[0].id : ""), title: String(c.title || "Clip senza titolo"),
+          id: cleanId(c.id, "c"), sourceId: (typeof c.sourceId==="string" && /^[A-Za-z0-9_-]{1,64}$/.test(c.sourceId)) ? c.sourceId : (sources.length ? sources[0].id : ""), title: String(c.title || "Clip senza titolo"),
           status: statusOf(c.status) && STATUSES.some(function(s){return s.key===c.status;}) ? c.status : "idea",
           duration: String(c.duration || ""), game: c.game || "Clash of Clans",
           platform: c.platform || "YouTube Shorts",
@@ -2098,7 +2270,15 @@ $("#resetBtn").addEventListener("click", function(){
 });
 
 /* ---------- Avvio ---------- */
-renderAll();
+/* AUDIT SICUREZZA — niente render prima dell'autenticazione: all'avvio
+   il body è .gate-locked e la dashboard NON viene popolata nel DOM.
+   Prima di questo fix renderAll() riempiva comunque le viste (nascoste
+   solo via CSS): rimuovendo la classe dal body si poteva entrare nella
+   dashboard offline senza alcuna sessione. Ora le viste vengono
+   renderizzate solo dallo script Supabase, dopo una sessione Auth
+   valida E il caricamento riuscito dal database. I dati dell'account
+   non esistono nel DOM prima di quel momento. */
+if(!document.body.classList.contains("gate-locked")){ renderAll(); }
 applyRoute(false);
 </script>
 <script>
@@ -2234,17 +2414,22 @@ applyRoute(false);
        clips.source_id -> sources.id (stesso utente) è sempre valida. */
     if(srcRows.length) chain = chain.then(function(){ return sb.client.from("sources").upsert(srcRows, { onConflict:"user_id,id" }); }).then(function(r){ if(r.error) throw r.error; });
     if(clipRows.length) chain = chain.then(function(){ return sb.client.from("clips").upsert(clipRows, { onConflict:"user_id,id" }); }).then(function(r){ if(r.error) throw r.error; });
-    chain = chain.then(function(){ return sb.client.from("sources").select("id"); }).then(function(r){
+    /* AUDIT — difesa in profondità: lettura e cancellazione filtrano
+       SEMPRE anche per user_id dell'utente autenticato, non si affidano
+       alla sola RLS. Così, anche con una policy configurata male, il
+       client non chiede e non cancella mai righe di un altro account:
+       la DELETE porta sia user_id sia la lista di ID. */
+    chain = chain.then(function(){ return sb.client.from("sources").select("id").eq("user_id", ownerId()); }).then(function(r){
       if(r.error) throw r.error;
       var keep = {}; sources.forEach(function(s){ keep[s.id]=1; });
       var gone = (r.data||[]).filter(function(x){ return !keep[x.id]; }).map(function(x){ return x.id; });
-      if(gone.length) return sb.client.from("sources").delete().in("id", gone).then(function(d){ if(d.error) throw d.error; });
+      if(gone.length) return sb.client.from("sources").delete().eq("user_id", ownerId()).in("id", gone).then(function(d){ if(d.error) throw d.error; });
     });
-    chain = chain.then(function(){ return sb.client.from("clips").select("id"); }).then(function(r){
+    chain = chain.then(function(){ return sb.client.from("clips").select("id").eq("user_id", ownerId()); }).then(function(r){
       if(r.error) throw r.error;
       var keep = {}; clips.forEach(function(c){ keep[c.id]=1; });
       var gone = (r.data||[]).filter(function(x){ return !keep[x.id]; }).map(function(x){ return x.id; });
-      if(gone.length) return sb.client.from("clips").delete().in("id", gone).then(function(d){ if(d.error) throw d.error; });
+      if(gone.length) return sb.client.from("clips").delete().eq("user_id", ownerId()).in("id", gone).then(function(d){ if(d.error) throw d.error; });
     });
     return chain.then(function(){
       var now = new Date();
@@ -2335,9 +2520,12 @@ applyRoute(false);
   /* ---------- Caricamento dal database (fonte principale quando online) ---------- */
   function loadRemote(){
     setStatus("connecting", "Caricamento dati…", "Connessione");
+    /* AUDIT — difesa in profondità: la lettura filtra esplicitamente
+       per user_id dell'utente della sessione, oltre alla policy RLS
+       SELECT. Il client non richiede mai righe di altri account. */
     return Promise.all([
-      sb.client.from("sources").select("*"),
-      sb.client.from("clips").select("*")
+      sb.client.from("sources").select("*").eq("user_id", sb.user.id),
+      sb.client.from("clips").select("*").eq("user_id", sb.user.id)
     ]).then(function(res){
       if(res[0].error) throw res[0].error;
       if(res[1].error) throw res[1].error;
@@ -2347,6 +2535,10 @@ applyRoute(false);
         /* Database vuoto: migrazione iniziale dei dati presenti nel Lab. */
         sb.online = true;
         return syncNow().then(function(ok){
+          /* AUDIT: la dashboard viene renderizzata solo ORA, a sessione
+             valida e caricamento/migrazione riusciti (prima dell'accesso
+             le viste restano vuote nel DOM: vedi nota all'avvio). */
+          if(ok){ sb.applying = true; renderAll(); sb.applying = false; }
           if(ok && typeof showToast === "function") showToast("Migrazione iniziale completata: dati caricati in Supabase");
           return ok;
         });
@@ -2395,6 +2587,11 @@ applyRoute(false);
     }).then(function(ok){
       if(btn){ btn.disabled = false; btn.textContent = "Collega e accedi"; }
       if(!ok){
+        /* AUDIT: autenticazione riuscita ma database rifiutante = la
+           sessione viene CHIUSA (signOut), non lasciata attiva nel
+           browser con la dashboard bloccata. Nessun token valido resta
+           salvato dopo un accesso non completato: si riparte dal login. */
+        if(sb.client) sb.client.auth.signOut();
         sb.user = null; sb.online = false;
         var d1 = sb.lastError || "Caricamento iniziale dei dati non riuscito.";
         msg(msgBox, "Autenticazione riuscita, ma il database ha rifiutato il primo salvataggio. " + d1);
@@ -2407,6 +2604,10 @@ applyRoute(false);
       return true;
     }).catch(function(err){
       if(btn){ btn.disabled = false; btn.textContent = "Collega e accedi"; }
+      /* AUDIT: se l'autenticazione era riuscita ma un passaggio
+         successivo è fallito, la sessione appena creata viene chiusa:
+         nessun token valido resta salvato dopo un accesso fallito. */
+      if(authOk && sb.client) sb.client.auth.signOut();
       sb.user = null; sb.online = false;
       var detail = describeError(err);
       msg(msgBox, (authOk ? "Autenticazione riuscita, ma il database ha rifiutato la richiesta. " : "Accesso non riuscito. ") + detail);
@@ -2451,6 +2652,10 @@ applyRoute(false);
   if(copySql) copySql.addEventListener("click", function(){ copyText(el("sqlBox").value, "Script SQL copiato"); });
   var copySqlFix = el("copySqlFixBtn");
   if(copySqlFix) copySqlFix.addEventListener("click", function(){ copyText(el("sqlFixBox").value, "Script di correzione copiato"); });
+  var copySqlAudit = el("copySqlAuditBtn");
+  if(copySqlAudit) copySqlAudit.addEventListener("click", function(){ copyText(el("sqlAuditBox").value, "Script audit 1-quater copiato"); });
+  var copySqlTest = el("copySqlTestBtn");
+  if(copySqlTest) copySqlTest.addEventListener("click", function(){ copyText(el("sqlTestBox").value, "Script dei test a due account copiato"); });
 
   /* ---------- Accesso Supabase dalla schermata di login ---------- */
   var toggle = el("sbGateToggle"), gateBox = el("sbGateBox");
@@ -2514,6 +2719,11 @@ applyRoute(false);
             var gate = el("loginGate"); if(gate) gate.remove();
             document.body.classList.remove("gate-locked");
           } else {
+            /* AUDIT: sessione ripristinata ma caricamento rifiutato dal
+               database = sessione chiusa (signOut). Al prossimo accesso
+               si riparte da un login completo, nessun token resta
+               attivo dietro una dashboard bloccata. */
+            if(sb.client) sb.client.auth.signOut();
             sb.user = null; sb.online = false;
             var d2 = sb.lastError || "Caricamento iniziale dei dati non riuscito.";
             msg(el("sbGateMsg"), "Sessione ripristinata, ma il database ha rifiutato il caricamento. " + d2);
