@@ -854,7 +854,7 @@ details.sb-details summary{cursor:pointer;font-weight:800;font-size:14.5px;color
             <button type="button" class="btn btn-ghost hidden" id="sbRetryBtn">Riprova salvataggio</button>
             <button type="button" class="btn btn-quiet hidden" id="sbSignOutBtn">Esci da Supabase</button>
           </div>
-          <p class="mini-note" style="margin-top:12px">URL e chiave anon — valori pubblici del progetto, non segreti — vengono ricordati su questo dispositivo solo per ricreare il collegamento e ripristinare la sessione Supabase dopo un refresh; la password non viene mai salvata. La sessione di accesso è mantenuta dalla libreria ufficiale Supabase; con “Esci da Supabase” vengono rimossi sia la sessione sia la configurazione ricordata su questo dispositivo. Clip, video e impostazioni non vengono mai salvati nel browser: la loro fonte è il database online; il backup JSON è solo una copia di sicurezza esportabile. Quando il collegamento è attivo, ogni modifica a clip, video sorgenti e associazioni viene salvata automaticamente nel database; in caso di errore compare il pulsante “Riprova salvataggio”. Ogni riga salvata porta il proprio <span class="mono">updated_at</span>: se modifichi la stessa clip da due dispositivi aperti insieme, vale l'ultimo salvataggio di quella riga.</p>
+          <p class="mini-note" style="margin-top:12px">URL e chiave anon — valori pubblici del progetto, non segreti — vengono ricordati su questo dispositivo solo per ricreare il collegamento e ripristinare la sessione Supabase dopo un refresh; la password non viene mai salvata. La sessione di accesso è mantenuta dalla libreria ufficiale Supabase; “Esci da Supabase” chiude solo la sessione di accesso: URL e chiave ricordati restano salvati su questo dispositivo e non vengono richiesti di nuovo al prossimo accesso. Clip, video e impostazioni non vengono mai salvati nel browser: la loro fonte è il database online; il backup JSON è solo una copia di sicurezza esportabile. Quando il collegamento è attivo, ogni modifica a clip, video sorgenti e associazioni viene salvata automaticamente nel database; in caso di errore compare il pulsante “Riprova salvataggio”. Ogni riga salvata porta il proprio <span class="mono">updated_at</span>: se modifichi la stessa clip da due dispositivi aperti insieme, vale l'ultimo salvataggio di quella riga.</p>
           <p class="mini-note" id="sbCfgState" role="status" style="margin-top:8px"></p>
         </form>
       </div>
@@ -2061,13 +2061,7 @@ applyRoute(false);
   function normalizeUrl(u){ return (u || "").trim().replace(/\/+$/, ""); }
 
   /* Livello di salvataggio della configurazione.
-     Prima: la configurazione veniva scritta in localStorage SOLO
-     dentro connectAndSignIn, dopo un login riuscito — a ogni accesso
-     fallito (password errata, tabelle mancanti, GRANT negati) URL e
-     chiave non venivano salvati affatto e al refresh i campi
-     tornavano vuoti. Inoltre gli errori di localStorage venivano
-     inghiottiti in silenzio.
-     Ora: la configurazione viene salvata appena inserita (vedi gli
+     La configurazione viene salvata appena inserita (vedi gli
      ascoltatori "input" e l'inizio di connectAndSignIn), con
      verifica reale del supporto: localStorage (browser normale,
      GitHub Pages inclusa: sopravvive al refresh) → sessionStorage
@@ -2075,7 +2069,21 @@ applyRoute(false);
      blocca lo storage — nell'anteprima dentro Muse la pagina gira
      in un iframe che può negare localStorage — updateCfgUI() lo
      dichiara accanto ai campi invece di fingere una persistenza
-     che non c'è. La password non passa mai da qui. */
+     che non c'è. La password non passa mai da qui.
+     Due cause reali del reset trovate e corrette in questa versione:
+     1) saveCfg riscriveva l'intero oggetto salvato con i valori dei
+        campi in quel momento: bastava svuotare un campo (per esempio
+        cancellare la chiave per reincollarla) perché il salvataggio
+        su "input" sovrascrivesse la configurazione completa con una
+        stringa vuota. Ora saveCfg fonde i valori: un campo vuoto NON
+        sovrascrive mai il valore già salvato; solo un valore non
+        vuoto lo sostituisce.
+     2) Il pulsante "Esci da Supabase" cancellava anche la
+        configurazione salvata (clearCfg su localStorage e
+        sessionStorage): a ogni logout, URL e chiave andavano
+        reinseriti. Logout e configurazione sono cose separate: il
+        logout chiude solo la sessione Auth (gestita dalla libreria
+        Supabase), la configurazione pubblica resta salvata. */
   var CFG_KEY = "mcl-sb-config";
   var memCfg = null;
   function probeStore(store){
@@ -2084,11 +2092,25 @@ applyRoute(false);
   }
   function safeStore(name){ try{ return window[name]; }catch(e){ return null; } }
   var storageMode = probeStore(safeStore("localStorage")) ? "local" : (probeStore(safeStore("sessionStorage")) ? "session" : "memory");
+  /* Scrittura effettiva: a ogni salvataggio si ritenta localStorage
+     (non ci si fida solo della sonda iniziale, che può fallire per
+     un blocco temporaneo) e si registra quale store ha accettato
+     davvero la scrittura, così il testo di stato resta veritiero. */
+  function persistCfg(cfg){
+    var ls = safeStore("localStorage");
+    if(ls){ try{ ls.setItem(CFG_KEY, JSON.stringify(cfg)); storageMode = "local"; return; }catch(e){} }
+    var ss = safeStore("sessionStorage");
+    if(ss){ try{ ss.setItem(CFG_KEY, JSON.stringify(cfg)); storageMode = "session"; return; }catch(e){} }
+    storageMode = "memory";
+  }
   function saveCfg(url, key){
-    var cfg = { url: normalizeUrl(url), key: (key || "").trim() };
+    var prev = readCfg() || {};
+    var cfg = {
+      url: normalizeUrl(url) || prev.url || "",
+      key: (key || "").trim() || prev.key || ""
+    };
     memCfg = cfg;
-    var store = storageMode === "local" ? safeStore("localStorage") : storageMode === "session" ? safeStore("sessionStorage") : null;
-    if(store){ try{ store.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){} }
+    persistCfg(cfg);
     updateCfgUI();
     return cfg;
   }
@@ -2099,12 +2121,6 @@ applyRoute(false);
       try{ var v = stores[i] && stores[i].getItem(CFG_KEY); if(v){ memCfg = JSON.parse(v); return memCfg; } }catch(e){}
     }
     return null;
-  }
-  function clearCfg(){
-    memCfg = null;
-    try{ localStorage.removeItem(CFG_KEY); }catch(e){}
-    try{ sessionStorage.removeItem(CFG_KEY); }catch(e){}
-    updateCfgUI();
   }
 
   /* I campi URL/chiave esistono due volte (schermata di accesso e
@@ -2413,10 +2429,13 @@ applyRoute(false);
     var done = function(){
       sb.user = null;
       sb.online = false;
-      clearCfg();
-      /* Uscita = ritorno alla schermata di accesso: la pagina viene
-         ricaricata, così la dashboard riparte bloccata (gate-locked)
-         e senza sessione non è più raggiungibile. */
+      /* Logout = solo chiusura della sessione Supabase Auth. La
+         configurazione salvata (URL + chiave pubblica) NON viene
+         cancellata: resta su questo dispositivo e al prossimo
+         accesso i campi sono già compilati. Uscita = ritorno alla
+         schermata di accesso: la pagina viene ricaricata, così la
+         dashboard riparte bloccata (gate-locked) e senza sessione
+         non è più raggiungibile. */
       location.reload();
     };
     if(sb.client) sb.client.auth.signOut().then(done, done); else done();
